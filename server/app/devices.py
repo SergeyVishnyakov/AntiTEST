@@ -26,7 +26,7 @@ def issue():
     code = secrets.token_urlsafe(24)
     with database() as db:
         db.execute('DELETE FROM invites WHERE expires < ?', (time.time(),))
-        db.execute('INSERT INTO invites VALUES (?, ?)', (digest(code), time.time() + 600))
+        db.execute('INSERT INTO invites VALUES (?, ?)', (digest(code), time.time() + 86400))
     return code
 
 
@@ -85,7 +85,7 @@ if __name__ == '__main__':
     if action == 'issue':
         if not sys.stdout.isatty():
             raise SystemExit('Use an interactive terminal to issue an enrollment code.')
-        print('One-time code (valid 10 minutes):', issue())
+        print('One-time code (valid 24 hours):', issue())
     elif action == 'list':
         with database() as db:
             for row in db.execute('SELECT id, created FROM devices ORDER BY created'):
