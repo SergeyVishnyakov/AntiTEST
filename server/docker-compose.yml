@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18081:8000"
+    environment:
+      FREE_TIER_CONFIRMED: ${FREE_TIER_CONFIRMED:-no}
+      MODEL: ${MODEL:-gemini-3.5-flash-lite}
+      THINKING_LEVEL: ${THINKING_LEVEL:-HIGH}
+      PROVIDER: ${PROVIDER:-gemini}
+    volumes:
+      - ./secrets:/run/secrets:ro
+    mem_limit: 320m
+    memswap_limit: 320m
+    cpus: 0.65
+    pids_limit: 48
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,4 @@
+@aihelper path /api/v1/health /api/v1/solve
+handle @aihelper {
+    reverse_proxy 127.0.0.1:18081
+}

@@ -1,0 +1,17 @@
+﻿build/
+*.exe
+*.obj
+*.pdb
+*.zip
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+secrets/
+data/
+*.dpapi
+*.pem
+*.key
