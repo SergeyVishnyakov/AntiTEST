@@ -11,6 +11,7 @@ services:
       PROVIDER: ${PROVIDER:-gemini}
     volumes:
       - ./secrets:/run/secrets:ro
+      - ./data:/srv/data
     mem_limit: 320m
     memswap_limit: 320m
     cpus: 0.65

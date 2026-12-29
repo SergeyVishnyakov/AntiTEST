@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from .providers import ProviderError, solve
+from .devices import allowed, register
 from .security import SolveGate
 
 MAX_IMAGE = 8 * 1024 * 1024
@@ -282,6 +283,8 @@ async def solve_route(request: Request):
         audit(response.status_code, request_id, code)
         return response
 
+    if not await run_in_threadpool(allowed, request.headers.get("authorization", "")):
+        return reject("unauthorized", headers={"WWW-Authenticate": "Bearer"})
     admission_error = await gate.wait_for_slot()
     if admission_error:
         return reject(admission_error, headers={"Retry-After": "1"})
@@ -321,3 +324,5 @@ async def solve_route(request: Request):
         }
     finally:
         gate.release()
+
+app.add_api_route("/api/v1/devices/register", register, methods=["POST"])

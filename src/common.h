@@ -36,3 +36,5 @@ std::wstring solve(const Settings& settings, const std::vector<unsigned char>& i
                    std::wstring_view clientToken = {});
 std::wstring tokenFromEnvironment();
 bool health(const Settings& settings);
+
+std::wstring registerDevice(const Settings& settings, const std::wstring& code);

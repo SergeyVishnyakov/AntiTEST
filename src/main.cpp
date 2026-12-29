@@ -19,8 +19,8 @@ INT_PTR CALLBACK tokenDialogProc(HWND dialog, UINT message, WPARAM wp, LPARAM) {
                 r.left, r.top, r.right - r.left, r.bottom - r.top, dialog,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandle(nullptr), nullptr);
         };
-        SetWindowText(dialog, L"Токен клиента AntiTEST");
-        control(L"STATIC", L"Введите токен клиента для этой сессии.", 0, -1, 8, 8, 194, 12);
+        SetWindowText(dialog, L"Регистрация устройства AntiTEST");
+        control(L"STATIC", L"Введите одноразовый код от владельца.", 0, -1, 8, 8, 194, 12);
         const auto field = control(L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL,
                                    tokenField, 8, 24, 194, 14);
         const auto ok = control(L"BUTTON", L"Запустить", WS_TABSTOP | BS_DEFPUSHBUTTON, IDOK, 94, 47, 52, 14);
@@ -49,7 +49,12 @@ INT_PTR CALLBACK tokenDialogProc(HWND dialog, UINT message, WPARAM wp, LPARAM) {
         value.resize(GetWindowText(field, value.data(), length + 1));
         if (value.empty() || value.find_first_of(L"\r\n") != wstring::npos) return TRUE;
         SetWindowText(field, L"");
-        sessionToken = std::move(value);
+        try {
+            sessionToken = registerDevice(cfg, value);
+        } catch (...) {
+            MessageBoxW(dialog, L"Не удалось зарегистрировать устройство. Проверьте код и соединение.", L"AntiTEST", MB_ICONWARNING);
+            return TRUE;
+        }
         EndDialog(dialog, IDOK);
         return TRUE;
     }
@@ -68,15 +73,43 @@ wstring profileToken() {
     BYTE bytes[4096];
     if (!file || file.read(reinterpret_cast<char*>(bytes),sizeof(bytes)) || !file.eof()) return {};
     DATA_BLOB input{static_cast<DWORD>(file.gcount()),bytes}, plain{};
-    if (!CryptUnprotectData(&input,nullptr,nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&plain))
+    DATA_BLOB entropy{static_cast<DWORD>(cfg.serverUrl.size()*sizeof(wchar_t)), reinterpret_cast<BYTE*>(cfg.serverUrl.data())};
+    if (!CryptUnprotectData(&input,nullptr,&entropy,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&plain))
         return {};
-    wstring result(plain.pbData,plain.pbData+plain.cbData);
+    wstring result;
+    if (plain.cbData % sizeof(wchar_t) == 0)
+        result.assign(reinterpret_cast<wchar_t*>(plain.pbData), plain.cbData / sizeof(wchar_t));
     SecureZeroMemory(plain.pbData,plain.cbData);
     LocalFree(plain.pbData);
     return result;
 }
 
+void saveProfileToken() {
+    wchar_t dir[32768];
+    auto n = GetEnvironmentVariableW(L"LOCALAPPDATA", dir, ARRAYSIZE(dir));
+    if (!n || n >= ARRAYSIZE(dir)) return;
+    auto path = std::filesystem::path(dir)/L"AntiTEST";
+    DATA_BLOB input{static_cast<DWORD>(sessionToken.size()*sizeof(wchar_t)), reinterpret_cast<BYTE*>(sessionToken.data())}, encrypted{};
+    DATA_BLOB entropy{static_cast<DWORD>(cfg.serverUrl.size()*sizeof(wchar_t)), reinterpret_cast<BYTE*>(cfg.serverUrl.data())};
+    if (!CryptProtectData(&input, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &encrypted)) return;
+    try {
+        std::filesystem::create_directories(path);
+        std::ofstream file(path/L"client.dpapi", std::ios::binary|std::ios::trunc);
+        file.write(reinterpret_cast<char*>(encrypted.pbData), encrypted.cbData);
+    } catch (...) { }
+    LocalFree(encrypted.pbData);
+}
+
 bool authorizeNetworkMode() {
+    if (cfg.mockMode || !sessionToken.empty()) return true;
+    sessionToken=profileToken();
+    if (!sessionToken.empty()) return true;
+    alignas(DWORD) const struct {
+        DLGTEMPLATE dialog;
+        WORD menu, windowClass, title;
+    } layout{{WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER, 0, 0, 0, 0, 210, 69}, 0, 0, 0};
+    if (DialogBoxIndirectParam(GetModuleHandle(nullptr), &layout.dialog, mainWnd, tokenDialogProc, 0) != IDOK) return false;
+    saveProfileToken();
     return true;
 }
 

@@ -400,6 +400,18 @@ std::wstring parseSolveResponse(DWORD status, const std::string& body, const std
     httpError(status);
 }
 
+std::wstring registerDevice(const Settings& settings, const std::wstring& code) {
+    JsonObject body;
+    body.SetNamedValue(L"code", JsonValue::CreateStringValue(code));
+    const auto response = request(settings, L"POST", L"/api/v1/devices/register",
+        L"Content-Type: application/json\r\n", winrt::to_string(body.Stringify()), nullptr);
+    if (response.status != HTTP_STATUS_OK) fail(L"Device registration failed. Check the code or connection.");
+    const auto payload = JsonObject::Parse(decode(response.body));
+    auto token = std::wstring(payload.GetNamedString(L"token"));
+    if (token.empty() || token.size() > 512) fail(L"Invalid device registration response.");
+    return token;
+}
+
 bool health(const Settings& settings) {
     if (settings.mockMode) return true;
     try {
@@ -445,8 +457,7 @@ std::wstring solve(const Settings& settings, const std::vector<unsigned char>& i
     body.append(reinterpret_cast<const char*>(image.data()), image.size());
     body += "\r\n" + delimiter + "--\r\n";
 
-    const auto environmentToken = clientToken.empty() ? tokenFromEnvironment() : std::wstring{};
-    if (clientToken.empty()) clientToken = environmentToken;
+    
     const auto response = request(settings, L"POST", L"/api/v1/solve",
         L"Content-Type: multipart/form-data; boundary=" + boundary + L"\r\n", body, &canceled, clientToken);
     checkCancellation(&canceled);
