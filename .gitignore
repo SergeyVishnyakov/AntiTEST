@@ -1,4 +1,4 @@
-﻿build/
+build/
 *.exe
 *.obj
 *.pdb
@@ -15,3 +15,5 @@ data/
 *.dpapi
 *.pem
 *.key
+
+config.json

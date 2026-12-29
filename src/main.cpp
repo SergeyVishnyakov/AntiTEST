@@ -19,7 +19,7 @@ INT_PTR CALLBACK tokenDialogProc(HWND dialog, UINT message, WPARAM wp, LPARAM) {
                 r.left, r.top, r.right - r.left, r.bottom - r.top, dialog,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandle(nullptr), nullptr);
         };
-        SetWindowText(dialog, L"Регистрация устройства AntiTEST");
+        SetWindowText(dialog, L"Активация AntiTEST");
         control(L"STATIC", L"Введите одноразовый код от владельца.", 0, -1, 8, 8, 194, 12);
         const auto field = control(L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL,
                                    tokenField, 8, 24, 194, 14);
@@ -84,32 +84,24 @@ wstring profileToken() {
     return result;
 }
 
-void saveProfileToken() {
-    wchar_t dir[32768];
-    auto n = GetEnvironmentVariableW(L"LOCALAPPDATA", dir, ARRAYSIZE(dir));
-    if (!n || n >= ARRAYSIZE(dir)) return;
-    auto path = std::filesystem::path(dir)/L"AntiTEST";
-    DATA_BLOB input{static_cast<DWORD>(sessionToken.size()*sizeof(wchar_t)), reinterpret_cast<BYTE*>(sessionToken.data())}, encrypted{};
-    DATA_BLOB entropy{static_cast<DWORD>(cfg.serverUrl.size()*sizeof(wchar_t)), reinterpret_cast<BYTE*>(cfg.serverUrl.data())};
-    if (!CryptProtectData(&input, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &encrypted)) return;
-    try {
-        std::filesystem::create_directories(path);
-        std::ofstream file(path/L"client.dpapi", std::ios::binary|std::ios::trunc);
-        file.write(reinterpret_cast<char*>(encrypted.pbData), encrypted.cbData);
-    } catch (...) { }
-    LocalFree(encrypted.pbData);
-}
-
 bool authorizeNetworkMode() {
-    if (cfg.mockMode || !sessionToken.empty()) return true;
-    sessionToken=profileToken();
+    if (cfg.mockMode) return true;
+    if (!sessionToken.empty() && cfg.tokenServerUrl == cfg.serverUrl) return true;
+    sessionToken.clear();
+    if (cfg.tokenServerUrl == cfg.serverUrl) sessionToken=cfg.clientToken;
     if (!sessionToken.empty()) return true;
-    alignas(DWORD) const struct {
-        DLGTEMPLATE dialog;
-        WORD menu, windowClass, title;
-    } layout{{WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER, 0, 0, 0, 0, 210, 69}, 0, 0, 0};
-    if (DialogBoxIndirectParam(GetModuleHandle(nullptr), &layout.dialog, mainWnd, tokenDialogProc, 0) != IDOK) return false;
-    saveProfileToken();
+    // Migrate an existing activation once; subsequent starts use only config.json.
+    sessionToken=profileToken();
+    if (sessionToken.empty()) {
+        alignas(DWORD) const struct {
+            DLGTEMPLATE dialog;
+            WORD menu, windowClass, title;
+        } layout{{WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER, 0, 0, 0, 0, 210, 69}, 0, 0, 0};
+        if (DialogBoxIndirectParam(GetModuleHandle(nullptr), &layout.dialog, mainWnd, tokenDialogProc, 0) != IDOK) return false;
+    }
+    cfg.clientToken=sessionToken;
+    cfg.tokenServerUrl=cfg.serverUrl;
+    if (!saveSettings(cfg)) warn(L"Активация действует до закрытия программы, но не сохранена в config.json. При следующем запуске потребуется новый код.");
     return true;
 }
 

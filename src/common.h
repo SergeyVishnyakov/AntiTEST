@@ -7,6 +7,8 @@
 #include <vector>
 
 struct Settings {
+    std::wstring clientToken;
+    std::wstring tokenServerUrl;
     std::wstring hotkey = L"Shift+Q";
     std::wstring serverUrl = L"https://aihelper.taildbc36c.ts.net";
     std::wstring responseMode = L"answers";
@@ -28,7 +30,7 @@ struct Settings {
 };
 
 Settings loadSettings();
-void saveSettings(const Settings& settings);
+bool saveSettings(const Settings& settings);
 void showOverlay(HMONITOR monitor, const Settings& settings, const std::wstring& text, bool pending);
 void hideOverlay();
 HWND overlayHandle();

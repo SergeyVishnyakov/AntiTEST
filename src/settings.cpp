@@ -1,4 +1,4 @@
-﻿#include "common.h"
+#include "common.h"
 
 #include <climits>
 #include <cmath>
@@ -62,6 +62,13 @@ Settings readSettings(std::string bytes) {
     Settings s;
     s.hotkey = root.GetNamedString(L"hotkey", s.hotkey).c_str();
     s.serverUrl = root.GetNamedString(L"serverUrl", s.serverUrl).c_str();
+    s.clientToken = root.GetNamedString(L"clientToken", L"").c_str();
+    s.tokenServerUrl = root.GetNamedString(L"tokenServerUrl", L"").c_str();
+    if (s.tokenServerUrl != s.serverUrl || s.clientToken.size() > 512 ||
+        s.clientToken.find_first_not_of(L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-..~+/=") != std::wstring::npos) {
+        s.clientToken.clear();
+        s.tokenServerUrl.clear();
+    }
     s.responseMode = root.GetNamedString(L"responseMode", s.responseMode).c_str();
     s.language = root.GetNamedString(L"language", s.language).c_str();
     s.captureMonitor = root.GetNamedString(L"captureMonitor", s.captureMonitor).c_str();
@@ -86,6 +93,10 @@ std::string serialize(const Settings& s) {
     JsonObject root;
     root.SetNamedValue(L"hotkey", JsonValue::CreateStringValue(s.hotkey));
     root.SetNamedValue(L"serverUrl", JsonValue::CreateStringValue(s.serverUrl));
+    if (!s.clientToken.empty() && s.tokenServerUrl == s.serverUrl) {
+        root.SetNamedValue(L"clientToken", JsonValue::CreateStringValue(s.clientToken));
+        root.SetNamedValue(L"tokenServerUrl", JsonValue::CreateStringValue(s.tokenServerUrl));
+    }
     root.SetNamedValue(L"responseMode", JsonValue::CreateStringValue(s.responseMode));
     root.SetNamedValue(L"language", JsonValue::CreateStringValue(s.language));
     root.SetNamedValue(L"captureMonitor", JsonValue::CreateStringValue(s.captureMonitor));
@@ -131,7 +142,7 @@ Settings loadSettings() {
     }
 }
 
-void saveSettings(const Settings& settings) {
+bool saveSettings(const Settings& settings) {
     try {
     validate(settings);
     const auto path = configPath();
@@ -163,6 +174,7 @@ void saveSettings(const Settings& settings) {
         throw std::wstring(L"Не удалось сохранить config.json рядом с программой.");
     }
 
-    } catch (...) { }
+    return true;
+    } catch (...) { return false; }
 }
 
