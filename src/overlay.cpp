@@ -8,7 +8,7 @@
 #include <array>
 
 namespace {
-constexpr wchar_t windowClass[] = L"AntiSAM.Overlay";
+constexpr wchar_t windowClass[] = L"AntiTEST.Overlay";
 constexpr UINT_PTR pageTimer = 1;
 
 HWND window = nullptr;
@@ -217,7 +217,7 @@ bool ensureWindow() {
     cls.lpfnWndProc = overlayProc;
     if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
     window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
-            WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windowClass, L"AntiSAM", WS_POPUP,
+            WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windowClass, L"AntiTEST", WS_POPUP,
             0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     return window != nullptr;
 }

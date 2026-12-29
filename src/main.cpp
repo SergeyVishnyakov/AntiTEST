@@ -19,7 +19,7 @@ INT_PTR CALLBACK tokenDialogProc(HWND dialog, UINT message, WPARAM wp, LPARAM) {
                 r.left, r.top, r.right - r.left, r.bottom - r.top, dialog,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandle(nullptr), nullptr);
         };
-        SetWindowText(dialog, L"Токен клиента AntiSAM");
+        SetWindowText(dialog, L"Токен клиента AntiTEST");
         control(L"STATIC", L"Введите токен клиента для этой сессии.", 0, -1, 8, 8, 194, 12);
         const auto field = control(L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL,
                                    tokenField, 8, 24, 194, 14);
@@ -64,7 +64,7 @@ wstring profileToken() {
     wchar_t dir[32768];
     auto n = GetEnvironmentVariableW(L"LOCALAPPDATA", dir, ARRAYSIZE(dir));
     if (!n || n >= ARRAYSIZE(dir)) return {};
-    std::ifstream file(std::filesystem::path(dir)/L"AntiSAM"/L"client.dpapi",std::ios::binary);
+    std::ifstream file(std::filesystem::path(dir)/L"AntiTEST"/L"client.dpapi",std::ios::binary);
     BYTE bytes[4096];
     if (!file || file.read(reinterpret_cast<char*>(bytes),sizeof(bytes)) || !file.eof()) return {};
     DATA_BLOB input{static_cast<DWORD>(file.gcount()),bytes}, plain{};
@@ -183,9 +183,9 @@ LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
 }
 void createUi(){
     WNDCLASS wc{};wc.hInstance=GetModuleHandle(nullptr);wc.lpfnWndProc=proc;
-    wc.lpszClassName=L"AntiSAM.Settings";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
+    wc.lpszClassName=L"AntiTEST.Settings";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
     wc.hIcon=LoadIcon(nullptr,IDI_APPLICATION);RegisterClass(&wc);
-    mainWnd=CreateWindow(wc.lpszClassName,L"AntiSAM",WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,
+    mainWnd=CreateWindow(wc.lpszClassName,L"AntiTEST",WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,
         CW_USEDEFAULT,CW_USEDEFAULT,440,550,nullptr,nullptr,wc.hInstance,nullptr);
     if(!mainWnd)throw wstring(L"Не удалось открыть настройки");
     BOOL dark=TRUE;DwmSetWindowAttribute(mainWnd,20,&dark,sizeof(dark));
@@ -196,7 +196,7 @@ void createUi(){
     dpi=min(dpi,int((work.bottom-work.top)*96/(H+48)));
     resizeUi(work.left+(work.right-work.left-px(W))/2,max(work.top,work.top+(work.bottom-work.top-px(H+40))/2));
     tray.hWnd=mainWnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
-    tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"AntiSAM");
+    tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"AntiTEST");
     openSettings();
 }
 }

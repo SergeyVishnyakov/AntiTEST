@@ -54,7 +54,7 @@ void paint(HDC dc){
     SetBkMode(dc,TRANSPARENT);
     RECT r;GetClientRect(mainWnd,&r);
     auto b=CreateSolidBrush(bg);FillRect(dc,&r,b);DeleteObject(b);
-    label(dc,24,16,190,38,L"AntiSAM",fg,26,650);
+    label(dc,24,16,190,38,L"AntiTEST",fg,26,650);
     label(dc,212,16,212,38,cfg.mockMode?L"●  Тестовый режим":online==1?L"●  Сервер доступен":online==0?L"Проверка связи…":L"●  Нет связи",cfg.mockMode||online>=0?accent:RGB(255,154,140),14,600,DT_RIGHT);
     label(dc,25,54,402,23,cfg.mockMode?L"Снимки обрабатываются локально":L"Снимок выбранного экрана будет отправлен на сервер",muted,13);
     box(dc,24,88,400,38,RGB(34,37,44));
@@ -91,7 +91,7 @@ int hit(int x,int y){
     return -1;
 }
 void refresh(){InvalidateRect(mainWnd,nullptr,FALSE);}
-void warn(const wstring& s){MessageBox(mainWnd,s.c_str(),L"AntiSAM",MB_ICONWARNING);}
+void warn(const wstring& s){MessageBox(mainWnd,s.c_str(),L"AntiTEST",MB_ICONWARNING);}
 int menu(const vector<wstring>& names,POINT pt,int selected=-1){
     HMENU m=CreatePopupMenu();
     for(size_t i=0;i<names.size();i++)AppendMenu(m,i==selected?MF_CHECKED:0,i+1,names[i].c_str());

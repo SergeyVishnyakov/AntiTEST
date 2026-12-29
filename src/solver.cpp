@@ -1,4 +1,4 @@
-﻿#include "common.h"
+#include "common.h"
 
 #include <winhttp.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -159,7 +159,7 @@ Response request(const Settings& settings, const wchar_t* method, const wchar_t*
     if (body.size() > MAXDWORD) fail(L"Изображение слишком большое.");
     const auto seconds = std::clamp(settings.requestTimeoutSeconds, 1, INT_MAX / 1000);
     const auto deadline = Clock::now() + std::chrono::seconds(seconds);
-    InternetHandle session{WinHttpOpen(L"AIHelper/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    InternetHandle session{WinHttpOpen(L"AntiTEST/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
     if (!session.value) networkError(GetLastError());
     const int milliseconds = seconds * 1000;
@@ -428,7 +428,7 @@ std::wstring solve(const Settings& settings, const std::vector<unsigned char>& i
     if (FAILED(CoCreateGuid(&guid)) || !StringFromGUID2(guid, guidText, ARRAYSIZE(guidText)))
         fail(L"Не удалось создать идентификатор запроса.");
     const std::wstring id(guidText + 1, 36);
-    const std::wstring boundary = L"AIHelper-" + id;
+    const std::wstring boundary = L"AntiTEST-" + id;
     const std::string delimiter = "--" + winrt::to_string(boundary);
 
     std::string body;
